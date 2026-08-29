@@ -1,0 +1,8 @@
+backend/.env
+backend/*.db
+backend/venv/
+backend/__pycache__/
+backend/**/*.pyc
+spendl/node_modules/
+spendl/dist/
+spendl/*.tsbuildinfo

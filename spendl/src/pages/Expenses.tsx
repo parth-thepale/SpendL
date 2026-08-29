@@ -1,0 +1,41 @@
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Edit3, ImageUp, LoaderCircle, Plus, Receipt, Sparkles, Trash2 } from 'lucide-react';
+import { expensesApi } from '../api';
+import { msg } from '../api/client';
+import { date, money } from '../lib/format';
+import { recognizeReceipt } from '../lib/receiptOcr';
+import { Button, Card, Empty, Input, Modal, SearchInput, Select, Skeleton } from '../components/UI';
+import { PageTitle } from '../components/Page';
+import { useToast } from '../components/Toast';
+
+const cats = ['All', 'Food', 'Transport', 'Shopping', 'Entertainment', 'Bills', 'Health', 'Education', 'Other'];
+const emptyForm = () => ({ name: '', amount: '', category: 'Food', date: new Date().toISOString().slice(0, 10), payment_method: 'UPI', notes: '' });
+
+export default function Expenses() {
+  const [items, setItems] = useState<any[]>([]); const [q, setQ] = useState(''); const [cat, setCat] = useState('All');
+  const [open, setOpen] = useState(false); const [editing, setEditing] = useState<any>(null); const [loading, setLoading] = useState(true); const toast = useToast();
+  const load = () => { setLoading(true); expensesApi.list().then((r) => setItems(Array.isArray(r.data) ? r.data : r.data.items || [])).catch((error) => toast(msg(error), 'error')).finally(() => setLoading(false)); };
+  useEffect(load, []);
+  const filtered = useMemo(() => items.filter((item) => (item.name || '').toLowerCase().includes(q.toLowerCase()) && (cat === 'All' || item.category === cat)), [items, q, cat]);
+  const remove = async (id: number) => { if (!confirm('Delete this expense?')) return; try { await expensesApi.remove(id); toast('Expense deleted.'); load(); } catch (error) { toast(msg(error), 'error'); } };
+  return <div className="page"><PageTitle title="Expenses" subtitle="Track where your money goes." action={<Button onClick={() => { setEditing(null); setOpen(true); }}><Plus size={17} />Add expense</Button>} /><div className="stat-strip"><div><span>Total tracked</span><strong>{money(items.reduce((sum, item) => sum + Number(item.amount || 0), 0))}</strong></div><div><span>Transactions</span><strong>{items.length}</strong></div><div><span>Categories</span><strong>{new Set(items.map((item) => item.category)).size}</strong></div></div><Card className="filter-bar"><SearchInput value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search expenses…" /><div className="chips">{cats.map((category) => <button className={cat === category ? 'selected' : ''} onClick={() => setCat(category)} key={category}>{category}</button>)}</div></Card><Card className="table-card"><div className="table-head"><span>TRANSACTION</span><span>CATEGORY</span><span>DATE</span><span>PAYMENT</span><span>AMOUNT</span><span /></div>{loading ? <>{[1, 2, 3, 4].map((item) => <div className="table-row" key={item}><Skeleton /><Skeleton /><Skeleton /><Skeleton /><Skeleton /><Skeleton /></div>)}</> : filtered.length ? filtered.map((item) => <div className="table-row" key={item.id}><div className="tx-main"><div className="tx-icon"><Receipt size={17} /></div><div><strong>{item.name}</strong><span>{item.notes || 'Expense'}</span></div></div><span className="tag">{item.category}</span><span>{date(item.date)}</span><span>{item.payment_method || '—'}</span><strong className="negative">-{money(item.amount)}</strong><div className="row-actions"><button aria-label={`Edit ${item.name}`} onClick={() => { setEditing(item); setOpen(true); }}><Edit3 size={15} /></button><button aria-label={`Delete ${item.name}`} onClick={() => remove(item.id)}><Trash2 size={15} /></button></div></div>) : <Empty icon={<Receipt />} title="No expenses yet" text="Start tracking your spending to understand where your money goes." action={<Button onClick={() => setOpen(true)}><Plus size={16} />Add your first expense</Button>} />}</Card><ExpenseModal open={open} initial={editing} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load(); }} /></div>;
+}
+
+function ExpenseModal({ open, initial, onClose, onSaved }: { open: boolean; initial: any; onClose: () => void; onSaved: () => void }) {
+  const [form, setForm] = useState<any>(emptyForm()); const [scanning, setScanning] = useState(false); const inputRef = useRef<HTMLInputElement>(null); const toast = useToast();
+  useEffect(() => { setForm(initial ? { ...initial, amount: String(initial.amount), date: String(initial.date).slice(0, 10), payment_method: initial.payment_method || 'UPI' } : emptyForm()); }, [initial, open]);
+  const scanReceipt = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return toast('Choose an image of your receipt.', 'error');
+    if (file.size > 10 * 1024 * 1024) return toast('Receipt images must be 10 MB or smaller.', 'error');
+    setScanning(true);
+    try {
+      const result = await recognizeReceipt(file);
+      setForm((current: any) => ({ ...current, name: result.name || current.name, amount: result.amount || current.amount, category: result.category || current.category, date: result.date || current.date, notes: result.notes || current.notes }));
+      toast(result.amount ? 'Receipt scanned. Review the details, then save.' : 'Receipt scanned. Please enter the total amount.');
+    } catch { toast('Could not read this receipt. Try a clearer photo.', 'error'); } finally { setScanning(false); }
+  };
+  const save = async (event: FormEvent) => { event.preventDefault(); try { const data = { ...form, amount: Number(form.amount) }; if (initial) await expensesApi.update(initial.id, data); else await expensesApi.create(data); toast(initial ? 'Expense updated.' : 'Expense added.'); onSaved(); } catch (error) { toast(msg(error), 'error'); } };
+  return <Modal open={open} title={initial ? 'Edit expense' : 'Add expense'} onClose={onClose}><form className="modal-form two-col" onSubmit={save}><input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={scanReceipt} hidden /><div className="full receipt-scan" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '13px 14px', border: '1px dashed rgba(6,182,212,.42)', borderRadius: 14, background: 'linear-gradient(110deg,var(--cyan-soft),transparent)' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ width: 31, height: 31, borderRadius: 10, background: 'var(--surface)', color: 'var(--cyan-dark)', display: 'grid', placeItems: 'center' }}><Sparkles size={16} /></span><div><strong style={{ display: 'block', fontSize: 11, color: 'var(--cyan-dark)' }}>Scan a receipt</strong><small style={{ display: 'block', fontSize: 9, color: 'var(--muted)', marginTop: 3 }}>OCR fills in the details from a bill image.</small></div></div><Button type="button" variant="secondary" disabled={scanning} onClick={() => inputRef.current?.click()}>{scanning ? <><LoaderCircle className="spin" size={16} />Reading bill…</> : <><ImageUp size={16} />Upload bill</>}</Button></div><Input label="Name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /><Input label="Amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required /><Select label="Category" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>{cats.slice(1).map((category) => <option key={category}>{category}</option>)}</Select><Select label="Payment method" value={form.payment_method} onChange={(event) => setForm({ ...form, payment_method: event.target.value })}>{['UPI', 'Cash', 'Card', 'Bank Transfer', 'Other'].map((method) => <option key={method}>{method}</option>)}</Select><Input label="Date" type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /><label className="field full"><span>Notes</span><textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></label><div className="modal-actions full"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button disabled={scanning}>{initial ? 'Save changes' : 'Save expense'}</Button></div></form></Modal>;
+}

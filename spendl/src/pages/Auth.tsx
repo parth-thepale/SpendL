@@ -1,13 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { authApi } from '../api';
 import { msg } from '../api/client';
 import { saveSession } from '../lib/auth';
 import { Button, Input } from '../components/UI';
 
 function AuthLayout({ children, title, sub }: { children: React.ReactNode; title: string; sub: string }) {
-  return <div className="auth-page"><div className="auth-glow"/><div className="auth-brand"><Sparkles size={18}/><b>SpendL</b></div><div className="auth-grid"><div className="auth-pitch"><span className="kicker">A calmer way to manage money</span><h1>Know your money.<br/><i>Move smarter.</i></h1><p>Track spending, understand patterns and make better decisions from one beautifully simple financial workspace.</p><div className="trust"><ShieldCheck size={18}/><span>Your financial workspace is private to your account.</span></div></div><div className="auth-card"><span className="eyebrow">WELCOME TO SPENDL</span><h2>{title}</h2><p>{sub}</p>{children}</div></div></div>;
+  return <div className="auth-page"><div className="auth-glow"/><div className="auth-brand"><img src="/spendl-logo.png" alt="SpendL" className="auth-logo"/></div><div className="auth-grid"><div className="auth-pitch"><span className="kicker">A calmer way to manage money</span><h1>Know your money.<br/><i>Move smarter.</i></h1><p>Track spending, understand patterns and make better decisions from one beautifully simple financial workspace.</p><div className="trust"><ShieldCheck size={18}/><span>Your financial workspace is private to your account.</span></div></div><div className="auth-card"><span className="eyebrow">WELCOME TO SPENDL</span><h2>{title}</h2><p>{sub}</p>{children}</div></div></div>;
 }
 
 function Password({ label='Password', value, onChange }: { label?: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>)=>void }) {

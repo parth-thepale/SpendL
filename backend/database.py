@@ -11,13 +11,19 @@ DATABASE_URL = os.getenv(
     "sqlite:///./finance_tracker.db",
 )
 
+# Convert legacy postgres:// dialect from hosting platforms (Render, Supabase, Neon) to postgresql://
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
 engine = create_engine(
     DATABASE_URL,
     connect_args=connect_args,
     future=True,
+    pool_pre_ping=True,
 )
+
 
 SessionLocal = sessionmaker(
     bind=engine,

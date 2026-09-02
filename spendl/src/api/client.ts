@@ -3,11 +3,15 @@ import axios from 'axios';
 function getBaseUrl(): string {
   const envUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
   if (!envUrl) {
+    if (import.meta.env.PROD) {
+      return '/api';
+    }
     return 'http://127.0.0.1:8000/api';
   }
   const clean = envUrl.replace(/\/+$/, '');
   return clean.endsWith('/api') ? clean : `${clean}/api`;
 }
+
 
 export const API_BASE = getBaseUrl();
 

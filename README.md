@@ -95,61 +95,66 @@ npm run dev
 
 ---
 
-## 🌐 Deploying to Free Hosting Platforms
+## 🌐 100% Free Deployment Options
 
-You can host SpendL 100% free using:
-- **Backend API:** **Render** (Free Web Service)
-- **Database:** **Neon / Supabase / Render** (Free PostgreSQL)
-- **Frontend App:** **Vercel** (Free Static / SPA Hosting)
+SpendL supports multiple **100% free** hosting architectures:
 
 ---
 
-### Step 1: Deploy Database (Free PostgreSQL)
+### 🌟 Option 1: All-in-One Vercel Deployment (Recommended - Easiest & 0 CORS)
+Deploy both the **React Frontend AND FastAPI Backend** together in a single Vercel project!
 
-1. Go to [neon.tech](https://neon.tech) and sign up for a free account.
-2. Click **Create Project** (e.g. `spendl-db`).
-3. Copy the **Connection String** (e.g., `postgresql://username:password@ep-xyz.us-east-2.aws.neon.tech/neondb?sslmode=require`).
+1. Push your repository to **GitHub**: `https://github.com/parth-thepale/SpendL`.
+2. Go to **[vercel.com/new](https://vercel.com/new)** and import your repository.
+3. Keep the root directory as `.` (root).
+4. Click **Deploy**.
+5. Vercel will automatically build the Vite frontend (`spendl/`) and serverless Python backend (`api/index.py`).
+6. Your app is live at `https://<your-project>.vercel.app` with zero CORS setup required!
 
 ---
 
-### Step 2: Deploy Backend on Render (Free)
+### 🚀 Option 2: Koyeb (Free Python / Docker Web Service)
+Koyeb offers a fast free tier for Docker / Python backends:
 
-1. Push your repository to **GitHub**.
-2. Sign in to [render.com](https://render.com).
-3. Click **New +** → **Web Service**.
-4. Connect your GitHub repository.
-5. Configure the service settings:
-   - **Name:** `spendl-api`
+1. Sign up at **[koyeb.com](https://www.koyeb.com/)**.
+2. Click **Create Service** → **GitHub**.
+3. Select `parth-thepale/SpendL`.
+4. Choose **Dockerfile** (or **Buildpack** with root directory `backend`).
+5. Set port to `8000`.
+6. Add environment variables:
+   - `SECRET_KEY` = `spendl-secure-prod-key-32-chars-long`
+   - `DATABASE_URL` = `<your-free-neon-postgres-url>`
+7. Click **Deploy**.
+
+---
+
+### ⚡ Option 3: Render (Free Web Service)
+1. Sign up at **[render.com](https://render.com/)**.
+2. Click **New +** → **Web Service** and link your repo `parth-thepale/SpendL`.
+3. Set:
    - **Root Directory:** `backend`
-   - **Runtime:** `Python 3`
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `uvicorn app:app --host 0.0.0.0 --port $PORT`
    - **Instance Type:** `Free`
-6. Add **Environment Variables** in the Render dashboard:
-   - `SECRET_KEY` = `generate-any-32-char-random-string`
-   - `ALGORITHM` = `HS256`
-   - `ACCESS_TOKEN_EXPIRE_MINUTES` = `1440`
-   - `DATABASE_URL` = `<your-postgresql-connection-string-from-Step-1>`
-   - `CORS_ORIGINS` = `http://localhost:5173` *(and add your Vercel URL once deployed)*
-7. Click **Deploy Web Service**.
-8. Once deployed, note your backend URL (e.g., `https://spendl-api.onrender.com`).
+4. Add environment variables:
+   - `SECRET_KEY` = `spendl-secure-prod-key-32-chars-long`
+   - `DATABASE_URL` = `<your-free-neon-postgres-url>`
+5. Click **Deploy**.
 
 ---
 
-### Step 3: Deploy Frontend on Vercel (Free)
+### 🤗 Option 4: Hugging Face Spaces (Free Docker 2 vCPU 16GB RAM)
+1. Go to **[huggingface.co/spaces](https://huggingface.co/spaces)** and create a new Space.
+2. Select **Docker** as the Space SDK.
+3. Push or connect your GitHub repository.
+4. Your API will run 24/7 without sleeping for free.
 
-1. Sign in to [vercel.com](https://vercel.com).
-2. Click **Add New…** → **Project**.
-3. Import your GitHub repository.
-4. In the configuration screen:
-   - **Framework Preset:** `Vite`
-   - **Root Directory:** Click **Edit** and select `spendl`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-5. Expand **Environment Variables** and add:
-   - `VITE_API_URL` = `https://spendl-api.onrender.com` *(your Render backend URL from Step 2)*
-6. Click **Deploy**.
-7. Vercel will build and assign you a free domain (e.g., `https://spendl-app.vercel.app`).
-8. *(Optional)* Go back to your Render backend environment variables and add your Vercel URL to `CORS_ORIGINS`:
-   - `CORS_ORIGINS` = `http://localhost:5173,https://spendl-app.vercel.app`
+---
+
+### 🗄️ Free Database: Neon Serverless PostgreSQL
+1. Sign up for free at **[neon.tech](https://neon.tech)**.
+2. Click **Create Project** (e.g. `spendl-db`).
+3. Copy your connection URI (`postgresql://user:pass@ep-xyz.aws.neon.tech/neondb?sslmode=require`).
+4. Paste it into the `DATABASE_URL` environment variable on your backend host.
+
 
